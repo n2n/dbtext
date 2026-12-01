@@ -7,12 +7,13 @@ use n2n\l10n\N2nLocale;
 use n2n\core\container\N2nContext;
 use n2n\l10n\TextCollection;
 use n2n\util\StringUtils;
+use dbtext\storage\GroupData;
 
 class DbtextService implements RequestScoped {
 	/**
-	 * @var DbtextCollection[]
+	 * @var GroupData[]
 	 */
-	private $dbtextCollections;
+	private array $groupDatas;
 	/**
 	 * @var DbtextCollectionManager $tcm
 	 */
@@ -38,13 +39,9 @@ class DbtextService implements RequestScoped {
 	 * @param N2nLocale[] ...$n2nLocales
 	 * @return string
 	 */
-	public function t($ns, string $key, ?array $args = null, N2nLocale ...$n2nLocales): string {
+	public function t(string|array $ns, string $key, ?array $args = null, N2nLocale ...$n2nLocales): string {
 		if (empty($n2nLocales)) {
 			$n2nLocales[] = $this->n2nContext->getN2nLocale();
-		}
-
-		if (!is_array($ns) && isset($this->dbtextCollections[$ns])) {
-			return $this->dbtextCollections[$ns]->t($key, $args, ...$n2nLocales);
 		}
 
 		return $this->tc($ns, ...$n2nLocales)->t($key, $args, ...$n2nLocales);
@@ -60,16 +57,7 @@ class DbtextService implements RequestScoped {
 	 * @param N2nLocale[] ...$n2nLocale
 	 * @return string
 	 */
-	public function tf($ns, string $key, ?array $args = null, N2nLocale ...$n2nLocales): string {
-		$namespaces = array();
-		if (!is_array($ns)) {
-			$namespaces[] = $ns;
-		}
-
-		if (!is_array($ns) && isset($this->dbtextCollections[$ns])) {
-			return $this->dbtextCollections[$ns]->tf($key, $args, ...$n2nLocales);
-		}
-
+	public function tf(string|array $ns, string $key, ?array $args = null, N2nLocale ...$n2nLocales): string {
 		return $this->tc($ns, ...$n2nLocales)->tf($key, $args, ...$n2nLocales);
 	}
 
@@ -79,7 +67,7 @@ class DbtextService implements RequestScoped {
 	 * @param string|string[] $ns
 	 * @return DbtextCollection
 	 */
-	public function tc($ns, N2nLocale ...$n2nLocales): DbtextCollection {
+	public function tc(string|array $ns, N2nLocale ...$n2nLocales): DbtextCollection {
 		if (empty($n2nLocales)) {
 			$n2nLocales[] = $this->n2nContext->getN2nLocale();
 		}
@@ -107,12 +95,12 @@ class DbtextService implements RequestScoped {
 		$this->tcm->clearCache($namespace);
 	}
 
-	private function getOrCreateBasicDbCollection(string $namespace, N2nLocale ...$n2nLocale) {
-		if (!isset($this->dbtextCollections[$namespace])) {
-			$this->dbtextCollections[$namespace] = new BasicDbtextCollection($this->tcm->getGroupData($namespace), ...$n2nLocale);
+	private function getOrCreateBasicDbCollection(string $namespace, N2nLocale ...$n2nLocale): BasicDbtextCollection {
+		if (!isset($this->groupDatas[$namespace])) {
+			$this->groupDatas[$namespace] = $this->tcm->getGroupData($namespace);
 		}
 
-		return $this->dbtextCollections[$namespace];
+		return new BasicDbtextCollection($this->groupDatas[$namespace], ...$n2nLocale);
 	}
 
 	/**
