@@ -5,11 +5,14 @@ use dbtext\model\DbtextService;
 use n2n\impl\web\ui\view\html\HtmlView;
 use n2n\web\ui\UiComponent;
 use n2n\impl\web\ui\view\html\HtmlBuilderMeta;
+use n2n\impl\web\ui\view\html\HtmlUtils;
 use n2n\web\ui\Raw;
 use n2n\l10n\N2nLocale;
 
 /**
  * <p>Use this html builder for easy access to {@see TextService} in html views.</p>
+ *
+ * Translation markup is trusted. Pass unescaped text in $args and UI components in $replacements.
  *
  * <p><strong>Example usage</strong></p>
  * <pre>
@@ -88,7 +91,8 @@ class DbtextHtmlBuilder {
 			$namespaces = $this->meta->getNamespaces();
 		}
 
-		$translatedText = $this->textService->t($namespaces, $key, $args, ...$this->meta->getN2nLocales());
+		$translatedText = $this->textService->t($namespaces, $key, self::escapeArgs($args),
+				...$this->meta->getN2nLocales());
 		$replacedText = HtmlBuilderMeta::replace($translatedText, $replacements, $this->view);
 		return new Raw($replacedText);
 	}
@@ -123,11 +127,27 @@ class DbtextHtmlBuilder {
 			$namespaces = $this->meta->getNamespaces();
 		}
 		
-		$translatedText = $this->textService->tf($namespaces, $key, $args, ...$this->meta->getN2nLocales());
+		$translatedText = $this->textService->tf($namespaces, $key, self::escapeArgs($args),
+				...$this->meta->getN2nLocales());
 		$replacedText = HtmlBuilderMeta::replace($translatedText, $replacements, $this->view);
 		return new Raw($replacedText);
 	}
 	
+	private static function escapeArgs(?array $args): ?array {
+		if ($args === null) {
+			return null;
+		}
+
+		return array_map(static function ($value) {
+			if (!is_string($value) && !($value instanceof \Stringable)) {
+				return $value;
+			}
+
+			// Keep argument text literal through subsequent {arg} and [replacement] passes.
+			return strtr(HtmlUtils::hsc((string) $value), ['{' => '&#123;', '[' => '&#91;']);
+		}, $args);
+	}
+
 	/**
 	 * @return \dbtext\DbtextHtmlBuilderMeta
 	 */
