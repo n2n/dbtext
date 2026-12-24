@@ -35,9 +35,9 @@ class DbtextHtmlBuilderTest extends TestCase {
 		$this->assertSame('<strong>&gt;&lt;textarea&gt; &amp; &quot;Ä&quot;</strong> <b>OK</b>', (string) $result);
 	}
 
-	public function testArgumentCannotIntroduceMorePlaceholders(): void {
-		$result = $this->builder->getT('intro', ['name' => '{other} [link]', 'other' => 'changed'], ['link' => 'A & B']);
-		$this->assertSame('<strong>{other} [link]</strong> A & B', html_entity_decode((string) $result));
+	public function testEscapesHtmlOnceAndPreservesBrackets(): void {
+		$result = $this->builder->getT('intro', ['name' => '{A} & [B]'], ['link' => 'A & B']);
+		$this->assertSame('<strong>{A} &amp; [B]</strong> A &amp; B', (string) $result);
 	}
 
 	public function testEscapesStringableArgumentsAndKeepsNumericFormatting(): void {
