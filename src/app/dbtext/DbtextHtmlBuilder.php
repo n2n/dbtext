@@ -143,8 +143,7 @@ class DbtextHtmlBuilder {
 				return $value;
 			}
 
-			// Keep argument text literal through subsequent {arg} and [replacement] passes.
-			return strtr(HtmlUtils::hsc((string) $value), ['{' => '&#123;', '[' => '&#91;']);
+			return HtmlUtils::hsc((string) $value);
 		}, $args);
 	}
 
